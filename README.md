@@ -14,21 +14,44 @@
 
 ---
 
-## 核心架构特性
+## 核心优点与防“谷歌送中”机制
 
-* **双区域双栈 + 固定 IP 养号隔离：**
-  * 5 台实例各提供原生 IPv4 + IPv6 共 10 条 **TCP 443 VLESS-Reality（后量子 `X25519MLKEM768`）** 节点；服务端 Xray `direct` 出站强制 `UseIPv4`，切到 `-IPv6` 备用入口仍保持同一出口 IP。
-  * `Default-Proxy`（新加坡日常海外默认）**物理剔除 `ARM-PHX` 与 `AMD1-PHX`**，防止日常浏览污染 `Google-US` 养号专线；海外 DoH 使用绑定 `#Default-Proxy` 的 `1.1.1.1` / `9.9.9.9`，刻意弃用 `8.8.8.8` 切断 DNS 串扰。
-* **6 大策略组 + 双去广告规则集：**
-  * 策略组包含 `Default-Proxy`、`Telegram-SG`（懒加载 `url-test`）、`Microsoft-US`（微软与国际高校 `.edu` / Duo / Okta SSO）、`Google-US`（Google 全系 / Antigravity / 海外 AI）、`Domestic-Direct`、`AdBlock`（MetaCubeX `ads_meta` + 秋风 `ads_awavenue`）。
-  * 共 **15 个 `.mrs` 二进制规则集、55 条分流规则**，兼顾拦截率与 iOS PacketTunnel 50MB 内存红线。
-* **全链路 DNS / WebRTC / TUN 防泄露闭环：**
-  * `tun.strict-route: true` + `dns-hijack: [any:53, tcp://any:53]` + `respect-rules: true`。
-  * 顶部内联 8 条私有网段直连；`cn_ip` 之前前置拦截公网 TCP/UDP STUN（`3478` / `3479` / `5349` / UDP `19302` 及精确域名正则）防止暴露宽带公网 IP，同时前置放行 `UDP 123`（NTP）避免时钟偏差与 Reality 握手死锁。
-  * 补齐 Apple Wi-Fi 认证门户 `captive.apple.com` 与 `push.apple.com` 直连闭环、`sniffer.skip-domain: +.local`（保护 AirDrop / Bonjour）、微软国内 CDN `microsoft_cn` 与系统更新 Fake-IP 豁免。
-* **单一模板零冲突通用 + 离线自检门禁：**
-  * Windows 特有的 3 条 `.exe` 进程规则在 iOS `Clash` 上会被内核自动强制 `find-process-mode: off` 并无害跳过；Android 通过 `FlClash` 访问控制黑名单物理排除国产 App，无需拆分维护多份 YAML。
-  * 配套 [`check_config.ps1`](./check_config.ps1) 纯离线完成 Mihomo `-t` 内核语法、节点/分组双向一致性及防泄露安全断言。
+### 1. 四层立体防“谷歌送中”与固定 IP 养号隔离
+
+* **① 物理节点隔离，不搞全节点自动测速跳 IP：** `Google-US` 采用手动 `select` 默认锁死美西固定独享原生节点（`ARM-PHX-IPv4`），同时承载 Google 全系、Antigravity 与海外 AI；日常杂项组 `Default-Proxy` 走新加坡并**物理剔除 `ARM-PHX` 与 `AMD1-PHX`**，防止日常刷网页、下载拖垮或污染 Google 专线 IP 信誉。
+* **② 入口双栈灾备，落地出口 IP 恒定唯一：** 服务端 Xray `direct` 出站强制 `UseIPv4`。哪怕晚高峰手动切到 `ARM-PHX-IPv6` 备用入口接入，访问 Google 时看到的出口依然是同一台机器的固定 IPv4，不会触发跨地区/跨 IP 段重新定区。
+* **③ 切断 DNS 隐性串扰通道：** 海外默认 DoH 使用显式绑定 `#Default-Proxy` 的 `1.1.1.1` / `9.9.9.9`，**刻意弃用 `8.8.8.8`**，避免日常杂项域名和 `HTTPS`（Type 65）DNS 查询命中 `google_ip` 后串扰 `ARM-PHX` 养号专线。
+* **④ 主动拦截位置历史探测与进程保底：** 在规则层直接 `REJECT` `locationhistory.googleapis.com` 与 `localservices.googleapis.com` 位置历史/本地服务探测域名；通过前置拦截公网 TCP/UDP STUN 防止 WebRTC 漏出真实宽带公网 IP；并将 Windows 端 Antigravity 全部三个核心进程（`Antigravity.exe` / `AgyKit.exe` / `language_server.exe`）死锁在 `Google-US`。
+
+> **配套边界提醒：** 上述四层已在**网络与分流层**做到闭环，但手机端 App 仍可通过系统 GPS / Wi-Fi BSSID / 基站获取物理定位，因此在 iPhone / Android 上仍需配合将 Google / YouTube / Maps / Chrome 定位权限设为 **永不允许**，并在 Google 账号设置中关闭 **时间轴（位置记录）**。
+
+### 2. 全链路防泄露闭环（DNS / WebRTC / QUIC / NTP 四重兜底）
+
+* **DNS 零泄露：** 开启 `tun.strict-route: true`（Windows 下通过 WFP 阻断 SMHNR 多宿主并发查询逃逸至物理网卡运营商 DNS）、同时劫持 UDP `any:53` 与 `tcp://any:53`；开启 `respect-rules: true` 使国外域名 DNS 也经代理发出，国内 `nameserver-policy` 与引导 DNS 全部显式绑定 `#DIRECT`。
+* **精准封堵 TCP/UDP WebRTC STUN：** 在 `cn_ip` 之前前置 `REJECT` `3478`/`3479`/`5349`、UDP `19302` 及精确域名正则 `DOMAIN-REGEX,(^|\.)stuns?([0-9]+|-[0-9a-z-]+)?\.`，彻底堵死国内外网页 STUN 探测（收紧正则零误伤 `stunning.com` 等正常站点，同时保留 TURN 不影响 Teams / Meet 通话）。
+* **精准海外 QUIC 拦截与 NTP 防死锁：** 仅对非国内、非内网的海外 UDP 443 执行 `REJECT`，强制回退 TCP 走 VLESS-Reality 而不误伤国内 App；前置放行 `UDP 123`（NTP）直连，杜绝时钟偏差导致“Reality 握手失败 ↔ NTP 走代理不通”死锁。
+
+### 3. 后量子安全传输与零公网面板暴露
+
+* 全集群公网安全列表收敛至仅开 `TCP 22` 与 `TCP 443`，放弃易受运营商 UDP QoS 断流的协议与高暴露风险的公网 Sub-Store 订阅面板。
+* 全量节点统一启用后量子混合密钥交换参数 `support-x25519mlkem768: true` 与单节点 `client-fingerprint: chrome`，原生兼容服务端 Xray `26.10.21+`。
+
+### 4. 微软与海外高校教育邮箱（Entra ID）无痛分流
+
+* 采用 **“大规则集兜底 + 大流量前置直连排除 + 高校 SSO 补全”** 策略：微软联网探测（`msftconnecttest`）、世纪互联与微软国内 CDN（`microsoft@cn`）、Windows 更新与商店下载全部提前直连跑满本地宽带；登录与 `.edu` 单点登录（含 Duo / Okta）统一锁入美西 `Microsoft-US`，避免认证跨区跳转被高校地理围栏风控，同时与 GitHub 主站/Xbox 解耦隔离。
+
+### 5. 一份配置零冲突通吃三端 + 移动端续航与 50MB 内存优化
+
+* 单一 `Oracle.yaml v1.0.0` 直接通用于 Windows 11（`Clash Verge Rev`）、iPhone（`Clash`）与 Android（`FlClash`），彻底告别多份配置维护漂移（Windows `.exe` 进程规则在 iOS 上由内核自动 `find-process-mode: off` 无害忽略）。
+* 全配置设 `tcp-concurrent: false`、`keep-alive-idle: 600` 并采用二进制 `.mrs` 规则集，大幅压低 iOS 50MB PacketTunnel 内存峰值与锁屏唤醒耗电；补全 Apple `captive.apple.com` / `push.apple.com` 直连闭环与 `sniffer.skip-domain: +.local` 保护 AirDrop / Bonjour。
+
+### 6. 轻量双源去广告（可随时单条放行防误杀）
+
+* 独立设立 `AdBlock` 策略组（默认 `REJECT`），引入 MetaCubeX `category-ads-all.mrs` 与秋风 `AWAvenue-Ads-Rule-Clash.mrs` 双去广告规则集，并在规则中预留广告白名单位防误杀。
+
+### 7. 工程化防呆门禁与局域网深度共存
+
+* 自带 [`check_config.ps1`](./check_config.ps1)（5 项纯离线核对 + Mihomo `-t`）及 GitHub Actions 自动 CI，防止手改错位破坏防泄露护栏；原生兼顾 Windows WFP 严格路由下的跨网段 SMB 共享排除（`192.168.20.0/24`）与 Hyper-V 外部桥接双开 TUN。
 
 ---
 
