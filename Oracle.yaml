@@ -1,0 +1,540 @@
+# Mihomo (Clash Meta) 配置文件
+# Version: v1.0.0 (2026-11-30)
+# 适用客户端：Windows 11 (Clash Verge Rev) / iPhone (Clash) / Android (FlClash)
+# 说明：本文件为脱敏示例模板，请将 proxies 段中的 server / uuid / public-key / short-id 替换为你自己的节点参数
+# 节点来源：节点.txt（10 条）；分组来源：分组.txt（6 组）
+
+mixed-port: 7890
+allow-lan: false
+mode: rule
+# 常规运行用 warning 降内存与日志 I/O；排查分流时可临时改为 info
+log-level: warning
+ipv6: true
+unified-delay: true
+# 节点均为单 IP，关闭并发握手可明显降低 iOS 50MB 内存峰值与耗电
+tcp-concurrent: false
+find-process-mode: strict
+# 空闲 10 分钟后才发保活，大幅降低手机锁屏唤醒基带的耗电，同时兼顾桌面长连接
+keep-alive-idle: 600
+keep-alive-interval: 60
+
+profile:
+  store-selected: true
+  store-fake-ip: true
+
+sniffer:
+  enable: true
+  force-dns-mapping: true
+  parse-pure-ip: true
+  override-destination: true
+  sniff:
+    HTTP:
+      ports: [80, 8080-8880]
+      override-destination: true
+    TLS:
+      ports: [443, 8443]
+    QUIC:
+      ports: [443, 8443]
+  skip-domain:
+    - "Mijia Cloud"
+    - "+.push.apple.com"
+    - "+.local"
+
+tun:
+  enable: true
+  stack: mixed
+  dns-hijack:
+    - "any:53"
+    - "tcp://any:53"
+  auto-route: true
+  auto-detect-interface: true
+  # Windows 下必须开启严格路由，阻断 SMHNR 多宿主并发查询绕过 TUN 直连物理网卡运营商 DNS；
+  # 跨网段共享电脑由下方 route-exclude-address 精准放行，无需关闭 strict-route
+  strict-route: true
+  route-exclude-address:
+    - 192.168.20.0/24   # 换成目标共享电脑所在网段（避开本机网段）
+    - fe80::/10
+
+dns:
+  enable: true
+  ipv6: true
+  listen: 127.0.0.1:1053
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/16
+  respect-rules: true
+  use-hosts: false
+  use-system-hosts: false
+  fake-ip-filter:
+    - "rule-set:private"
+    - "rule-set:cn_domain"
+    - "rule-set:microsoft_cn"
+    - "+.lan"
+    - "+.local"
+    - "+.cn"
+    - "localhost.ptlogin2.qq.com"
+    - "captive.apple.com"
+    - "+.msftconnecttest.com"
+    - "+.msftncsi.com"
+    - "+.windowsupdate.com"
+    - "+.delivery.mp.microsoft.com"
+    - "+.update.microsoft.com"
+    - "time.*.com"
+    - "time.asia.apple.com"
+    - "ntp.*.com"
+    - "Mijia Cloud"
+    - "+.push.apple.com"
+    - "Share-PC"
+  default-nameserver:
+    - 223.5.5.5
+    - 119.29.29.29
+  proxy-server-nameserver:
+    - https://dns.alidns.com/dns-query#DIRECT
+    - https://doh.pub/dns-query#DIRECT
+  nameserver:
+    - https://1.1.1.1/dns-query#Default-Proxy
+    - https://9.9.9.9/dns-query#Default-Proxy
+  nameserver-policy:
+    "rule-set:private,cn_domain,microsoft_cn":
+      - https://dns.alidns.com/dns-query#DIRECT
+      - https://doh.pub/dns-query#DIRECT
+    "+.cn,captive.apple.com,+.msftconnecttest.com,+.msftncsi.com,+.windowsupdate.com,+.delivery.mp.microsoft.com,+.update.microsoft.com,+.push.apple.com,time.*.com,time.asia.apple.com,ntp.*.com":
+      - https://dns.alidns.com/dns-query#DIRECT
+      - https://doh.pub/dns-query#DIRECT
+
+proxies:
+  # ===== 美国凤凰城 (PHX) =====
+  - name: ARM-PHX-IPv4
+    type: vless
+    server: 203.0.113.10
+    port: 443
+    uuid: 00000000-0000-4000-8000-000000000001
+    network: tcp
+    tls: true
+    udp: true
+    flow: xtls-rprx-vision
+    servername: www.vmware.com
+    client-fingerprint: chrome
+    reality-opts:
+      public-key: AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA
+      short-id: "0102030405"
+      support-x25519mlkem768: true
+
+  - name: ARM-PHX-IPv6
+    type: vless
+    server: "2001:db8:100::10"
+    port: 443
+    uuid: 00000000-0000-4000-8000-000000000001
+    network: tcp
+    tls: true
+    udp: true
+    flow: xtls-rprx-vision
+    servername: www.vmware.com
+    client-fingerprint: chrome
+    reality-opts:
+      public-key: AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA
+      short-id: "0102030405"
+      support-x25519mlkem768: true
+
+  - name: AMD1-PHX-IPv4
+    type: vless
+    server: 203.0.113.11
+    port: 443
+    uuid: 00000000-0000-4000-8000-000000000002
+    network: tcp
+    tls: true
+    udp: true
+    flow: xtls-rprx-vision
+    servername: www.vmware.com
+    client-fingerprint: chrome
+    reality-opts:
+      public-key: ISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0-P0A
+      short-id: "0102030405060708"
+      support-x25519mlkem768: true
+
+  - name: AMD1-PHX-IPv6
+    type: vless
+    server: "2001:db8:100::11"
+    port: 443
+    uuid: 00000000-0000-4000-8000-000000000002
+    network: tcp
+    tls: true
+    udp: true
+    flow: xtls-rprx-vision
+    servername: www.vmware.com
+    client-fingerprint: chrome
+    reality-opts:
+      public-key: ISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0-P0A
+      short-id: "0102030405060708"
+      support-x25519mlkem768: true
+
+  - name: AMD2-PHX-IPv4
+    type: vless
+    server: 203.0.113.12
+    port: 443
+    uuid: 00000000-0000-4000-8000-000000000003
+    network: tcp
+    tls: true
+    udp: true
+    flow: xtls-rprx-vision
+    servername: www.vmware.com
+    client-fingerprint: chrome
+    reality-opts:
+      public-key: QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVpbXF1eX2A
+      short-id: "112233445566"
+      support-x25519mlkem768: true
+
+  - name: AMD2-PHX-IPv6
+    type: vless
+    server: "2001:db8:100::12"
+    port: 443
+    uuid: 00000000-0000-4000-8000-000000000003
+    network: tcp
+    tls: true
+    udp: true
+    flow: xtls-rprx-vision
+    servername: www.vmware.com
+    client-fingerprint: chrome
+    reality-opts:
+      public-key: QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVpbXF1eX2A
+      short-id: "112233445566"
+      support-x25519mlkem768: true
+
+  # ===== 新加坡 (SIN) =====
+  - name: AMD1-SIN-IPv4
+    type: vless
+    server: 198.51.100.21
+    port: 443
+    uuid: 00000000-0000-4000-8000-000000000004
+    network: tcp
+    tls: true
+    udp: true
+    flow: xtls-rprx-vision
+    servername: www.python.org
+    client-fingerprint: chrome
+    reality-opts:
+      public-key: YWJjZGVmZ2hpamtsbW5vcHFyc3R1dnd4eXp7fH1-f4A
+      short-id: "a1b2c3d4"
+      support-x25519mlkem768: true
+
+  - name: AMD1-SIN-IPv6
+    type: vless
+    server: "2001:db8:200::21"
+    port: 443
+    uuid: 00000000-0000-4000-8000-000000000004
+    network: tcp
+    tls: true
+    udp: true
+    flow: xtls-rprx-vision
+    servername: www.python.org
+    client-fingerprint: chrome
+    reality-opts:
+      public-key: YWJjZGVmZ2hpamtsbW5vcHFyc3R1dnd4eXp7fH1-f4A
+      short-id: "a1b2c3d4"
+      support-x25519mlkem768: true
+
+  - name: AMD2-SIN-IPv4
+    type: vless
+    server: 198.51.100.22
+    port: 443
+    uuid: 00000000-0000-4000-8000-000000000005
+    network: tcp
+    tls: true
+    udp: true
+    flow: xtls-rprx-vision
+    servername: www.python.org
+    client-fingerprint: chrome
+    reality-opts:
+      public-key: gYKDhIWGh4iJiouMjY6PkJGSk5SVlpeYmZqbnJ2en6A
+      short-id: "a1b2c3d4e5f607"
+      support-x25519mlkem768: true
+
+  - name: AMD2-SIN-IPv6
+    type: vless
+    server: "2001:db8:200::22"
+    port: 443
+    uuid: 00000000-0000-4000-8000-000000000005
+    network: tcp
+    tls: true
+    udp: true
+    flow: xtls-rprx-vision
+    servername: www.python.org
+    client-fingerprint: chrome
+    reality-opts:
+      public-key: gYKDhIWGh4iJiouMjY6PkJGSk5SVlpeYmZqbnJ2en6A
+      short-id: "a1b2c3d4e5f607"
+      support-x25519mlkem768: true
+
+proxy-groups:
+  # 1. 默认海外（GitHub / X / Xbox / 其他所有国外网站与兜底）：手动选择，默认 AMD1-SIN-IPv4
+  - name: Default-Proxy
+    type: select
+    proxies:
+      - AMD1-SIN-IPv4
+      - AMD2-SIN-IPv4
+      - AMD2-PHX-IPv4
+      - AMD1-SIN-IPv6
+      - AMD2-SIN-IPv6
+      - AMD2-PHX-IPv6
+
+  # 2. Telegram：新加坡 4 条自动测速（15 分钟测一次，延迟差 100ms 内不切换，空闲时不测速）
+  - name: Telegram-SG
+    type: url-test
+    url: https://www.gstatic.com/generate_204
+    interval: 900
+    tolerance: 100
+    lazy: true
+    proxies:
+      - AMD1-SIN-IPv4
+      - AMD2-SIN-IPv4
+      - AMD1-SIN-IPv6
+      - AMD2-SIN-IPv6
+
+  # 3. 微软全系（账号登录 / 教育邮箱 / Copilot / Office / Outlook / Teams / OneDrive / Bing）：默认 AMD2-PHX-IPv4
+  #    末位 DIRECT 仅用于临时排查（测试某服务能否直连），日常不要停留在 DIRECT
+  - name: Microsoft-US
+    type: select
+    proxies:
+      - AMD2-PHX-IPv4
+      - AMD2-PHX-IPv6
+      - AMD1-PHX-IPv4
+      - AMD1-PHX-IPv6
+      - DIRECT
+
+  # 4. 谷歌全系（含 Gemini / YouTube / Gmail / Antigravity / 海外 AI）：默认 ARM-PHX-IPv4，手动切换
+  - name: Google-US
+    type: select
+    proxies:
+      - ARM-PHX-IPv4
+      - ARM-PHX-IPv6
+      - AMD1-PHX-IPv4
+      - AMD1-PHX-IPv6
+
+  # 5. 国内直连
+  - name: Domestic-Direct
+    type: select
+    proxies:
+      - DIRECT
+
+  # 6. 广告拦截
+  - name: AdBlock
+    type: select
+    proxies:
+      - REJECT
+      - DIRECT
+      - Default-Proxy
+
+rule-providers:
+  private:
+    type: http
+    behavior: domain
+    format: mrs
+    proxy: Default-Proxy
+    interval: 86400
+    url: "https://github.com/MetaCubeX/meta-rules-dat/raw/meta/geo/geosite/private.mrs"
+
+  ads_meta:
+    type: http
+    behavior: domain
+    format: mrs
+    proxy: Default-Proxy
+    interval: 86400
+    url: "https://github.com/MetaCubeX/meta-rules-dat/raw/meta/geo/geosite/category-ads-all.mrs"
+
+  ads_awavenue:
+    type: http
+    behavior: domain
+    format: mrs
+    proxy: Default-Proxy
+    interval: 86400
+    url: "https://raw.githubusercontent.com/TG-Twilight/AWAvenue-Ads-Rule/main/Filters/AWAvenue-Ads-Rule-Clash.mrs"
+
+  google:
+    type: http
+    behavior: domain
+    format: mrs
+    proxy: Default-Proxy
+    interval: 86400
+    url: "https://github.com/MetaCubeX/meta-rules-dat/raw/meta/geo/geosite/google.mrs"
+
+  google_ip:
+    type: http
+    behavior: ipcidr
+    format: mrs
+    proxy: Default-Proxy
+    interval: 86400
+    url: "https://github.com/MetaCubeX/meta-rules-dat/raw/meta/geo/geoip/google.mrs"
+
+  category_ai:
+    type: http
+    behavior: domain
+    format: mrs
+    proxy: Default-Proxy
+    interval: 86400
+    url: "https://github.com/MetaCubeX/meta-rules-dat/raw/meta/geo/geosite/category-ai-!cn.mrs"
+
+  github:
+    type: http
+    behavior: domain
+    format: mrs
+    proxy: Default-Proxy
+    interval: 86400
+    url: "https://github.com/MetaCubeX/meta-rules-dat/raw/meta/geo/geosite/github.mrs"
+
+  microsoft_cn:
+    type: http
+    behavior: domain
+    format: mrs
+    proxy: Default-Proxy
+    interval: 86400
+    url: "https://github.com/MetaCubeX/meta-rules-dat/raw/meta/geo/geosite/microsoft@cn.mrs"
+
+  xbox:
+    type: http
+    behavior: domain
+    format: mrs
+    proxy: Default-Proxy
+    interval: 86400
+    url: "https://github.com/MetaCubeX/meta-rules-dat/raw/meta/geo/geosite/xbox.mrs"
+
+  microsoft:
+    type: http
+    behavior: domain
+    format: mrs
+    proxy: Default-Proxy
+    interval: 86400
+    url: "https://github.com/MetaCubeX/meta-rules-dat/raw/meta/geo/geosite/microsoft.mrs"
+
+  telegram:
+    type: http
+    behavior: domain
+    format: mrs
+    proxy: Default-Proxy
+    interval: 86400
+    url: "https://github.com/MetaCubeX/meta-rules-dat/raw/meta/geo/geosite/telegram.mrs"
+
+  telegram_ip:
+    type: http
+    behavior: ipcidr
+    format: mrs
+    proxy: Default-Proxy
+    interval: 86400
+    url: "https://github.com/MetaCubeX/meta-rules-dat/raw/meta/geo/geoip/telegram.mrs"
+
+  gfw_not_cn:
+    type: http
+    behavior: domain
+    format: mrs
+    proxy: Default-Proxy
+    interval: 86400
+    url: "https://github.com/MetaCubeX/meta-rules-dat/raw/meta/geo/geosite/geolocation-!cn.mrs"
+
+  cn_domain:
+    type: http
+    behavior: domain
+    format: mrs
+    proxy: Default-Proxy
+    interval: 86400
+    url: "https://github.com/MetaCubeX/meta-rules-dat/raw/meta/geo/geosite/cn.mrs"
+
+  cn_ip:
+    type: http
+    behavior: ipcidr
+    format: mrs
+    proxy: Default-Proxy
+    interval: 86400
+    url: "https://github.com/MetaCubeX/meta-rules-dat/raw/meta/geo/geoip/cn.mrs"
+
+rules:
+  # ===== 1. 局域网、政务网与国内纯 IP 优先直连（最高优先级）=====
+  - RULE-SET,private,Domestic-Direct
+  # 私有网段纯 IP 直连（geosite/private 仅含域名，不含纯 IP；防系统代理 7890 访问内网纯 IP 穿透到新加坡或被下方 QUIC 误杀）
+  - IP-CIDR,127.0.0.0/8,Domestic-Direct,no-resolve
+  - IP-CIDR,10.0.0.0/8,Domestic-Direct,no-resolve
+  - IP-CIDR,172.16.0.0/12,Domestic-Direct,no-resolve
+  - IP-CIDR,192.168.0.0/16,Domestic-Direct,no-resolve
+  - IP-CIDR,169.254.0.0/16,Domestic-Direct,no-resolve
+  - IP-CIDR6,::1/128,Domestic-Direct,no-resolve
+  - IP-CIDR6,fc00::/7,Domestic-Direct,no-resolve
+  - IP-CIDR6,fe80::/10,Domestic-Direct,no-resolve
+  # 拦截公网 WebRTC STUN/TURN 探测（含 TCP/UDP 3478/3479/5349、UDP 19302 及 TCP/UDP stun/stuns/stun-* 域名，须排在 cn_ip 之前防直连泄露真实宽带公网 IP）
+  - DST-PORT,3478,REJECT
+  - DST-PORT,3479,REJECT
+  - DST-PORT,5349,REJECT
+  - AND,((NETWORK,UDP),(DST-PORT,19302)),REJECT
+  - DOMAIN-REGEX,(^|\.)stuns?([0-9]+|-[0-9a-z-]+)?\.,REJECT
+  - DOMAIN-SUFFIX,gov.cn,Domestic-Direct
+  - DOMAIN,captive.apple.com,Domestic-Direct
+  # Apple 推送通知直连（与 fake-ip-filter / nameserver-policy 闭环，防 iOS 推送绕道新加坡延迟或耗电）
+  - DOMAIN-SUFFIX,push.apple.com,Domestic-Direct
+  # 系统 NTP 校时强制物理直连（UDP 123 无域名元数据且常解析为日韩 IP；直连可防时钟偏差导致 Reality 握手与校时互相死锁）
+  - AND,((NETWORK,UDP),(DST-PORT,123)),Domestic-Direct
+  # 纯 IP 国内连接（不触发 DNS 解析），防止国内 App 直连大陆纯 IP 的 UDP 443 被下方 QUIC 规则误杀
+  - RULE-SET,cn_ip,Domestic-Direct,no-resolve
+
+  # ===== 2. 隐私拦截与去广告 =====
+  # Google 位置上报（防定位关联送中）
+  - DOMAIN,locationhistory.googleapis.com,REJECT
+  - DOMAIN-SUFFIX,localservices.googleapis.com,REJECT
+  # 海外 QUIC (UDP 443) 拦截，强制回退 TCP 走 Reality
+  - AND,((NETWORK,UDP),(DST-PORT,443),(NOT,((RULE-SET,cn_domain))),(NOT,((RULE-SET,private)))),REJECT
+  # 广告白名单（按需取消注释）
+  # - DOMAIN,chat1.jd.com,Domestic-Direct
+  - RULE-SET,ads_meta,AdBlock
+  - RULE-SET,ads_awavenue,AdBlock
+
+  # ===== 3. 微软：先排除“与账号无关”的部分（必须写在微软账号规则之前）=====
+  # 3.1 Windows 联网检测（走代理会导致右下角误报“无网络”）
+  - DOMAIN-SUFFIX,msftconnecttest.com,Domestic-Direct
+  - DOMAIN-SUFFIX,msftncsi.com,Domestic-Direct
+  # 3.2 微软国内 CDN（microsoft@cn 已含 download.microsoft.com、officecdn.microsoft.com 等）
+  - RULE-SET,microsoft_cn,Domestic-Direct
+  # 3.3 Windows 更新与商店分发（微软国内 CDN 直连加速，不占 VPS 流量）
+  - DOMAIN-SUFFIX,windowsupdate.com,Domestic-Direct
+  - DOMAIN-SUFFIX,delivery.mp.microsoft.com,Domestic-Direct
+  - DOMAIN-SUFFIX,update.microsoft.com,Domestic-Direct
+  # 3.4 Xbox 游戏 -> 常规海外
+  - RULE-SET,xbox,Default-Proxy
+  # 3.5 GitHub Copilot 走 Microsoft-US；其余 GitHub 全站走 Default-Proxy
+  - DOMAIN-SUFFIX,githubcopilot.com,Microsoft-US
+  - DOMAIN,copilot-proxy.githubusercontent.com,Microsoft-US
+  - DOMAIN,copilot-telemetry.githubusercontent.com,Microsoft-US
+  - RULE-SET,github,Default-Proxy
+
+  # ===== 4. 微软全系（账号 / 教育邮箱 / Copilot / Office / Outlook / Teams / OneDrive / Bing）=====
+  # 4.1 未收录在 microsoft.mrs 中的微软项（copilot.com 须早于 category_ai）
+  - DOMAIN-SUFFIX,copilot.com,Microsoft-US
+  - DOMAIN-SUFFIX,msftidentity.com,Microsoft-US
+  # 4.2 美国高校 .edu 门户与常用 SSO/双重验证（防止学校要求美国 IP 时误落到新加坡 Default-Proxy）
+  - DOMAIN-SUFFIX,edu,Microsoft-US
+  - DOMAIN-SUFFIX,duosecurity.com,Microsoft-US
+  - DOMAIN-SUFFIX,okta.com,Microsoft-US
+  - DOMAIN-SUFFIX,oktacdn.com,Microsoft-US
+  # 非 .edu 后缀的海外高校邮箱若登录时会跳转到学校自有认证页（如 .ac.uk / .es），按连接日志取消注释并填入：
+  # - DOMAIN-SUFFIX,你的学校域名.es,Microsoft-US
+  # - DOMAIN-SUFFIX,okta-emea.com,Microsoft-US
+  # 4.3 其余微软全系（microsoft.mrs 已涵盖 bing、onedrive、cloud.microsoft、microsoftonline.com、msauth/msftauth、live.com 等）
+  - RULE-SET,microsoft,Microsoft-US
+
+  # ===== 5. 谷歌全系 + Antigravity + 海外 AI =====
+  # 桌面端进程全量兜底匹配（确保 Antigravity 主进程与后台引擎死锁 Google-US 不掉区；测常规分流请用外部浏览器）
+  # 手机端 ClashMi 若遇耗电升高或进程权限刷屏，可在客户端覆写 find-process-mode: off
+  - PROCESS-NAME,Antigravity.exe,Google-US
+  - PROCESS-NAME,AgyKit.exe,Google-US
+  - PROCESS-NAME,language_server.exe,Google-US
+  - DOMAIN-KEYWORD,antigravity,Google-US
+  # google.mrs 已涵盖 youtube、google-gemini / google-deepmind 及 .google 顶级域
+  - RULE-SET,google,Google-US
+  - RULE-SET,google_ip,Google-US,no-resolve
+  - RULE-SET,category_ai,Google-US
+
+  # ===== 6. Telegram =====
+  - RULE-SET,telegram,Telegram-SG
+  - RULE-SET,telegram_ip,Telegram-SG,no-resolve
+
+  # ===== 7. 常规海外（gfw_not_cn 已涵盖 twitter / x.com 等主流海外站点）=====
+  - RULE-SET,gfw_not_cn,Default-Proxy
+
+  # ===== 8. 国内直连与兜底 =====
+  - RULE-SET,cn_domain,Domestic-Direct
+  - RULE-SET,cn_ip,Domestic-Direct
+  - MATCH,Default-Proxy

@@ -1,0 +1,32 @@
+# 个人真实配置与备份（严防误提交凭据）
+*.local.yaml
+*.local.yml
+*.private.yaml
+*.private.yml
+*.local.txt
+*.bak
+*.backup
+*.tmp
+
+# 私钥、证书与面板数据库
+*.key
+*.pem
+*.ppk
+*.pub
+*.db
+*.sqlite
+*.sqlite3
+
+# Mihomo 内核二进制与规则集缓存
+mihomo*.exe
+verge-mihomo*.exe
+*.mrs
+*.mmdb
+*.dat
+
+# 操作系统与编辑器杂项
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

@@ -1,0 +1,57 @@
+proxy-groups:
+  # 1. 默认海外（常规海外与兜底）
+  - name: Default-Proxy
+    type: select
+    proxies:
+      - AMD1-SIN-IPv4
+      - AMD2-SIN-IPv4
+      - AMD2-PHX-IPv4
+      - AMD1-SIN-IPv6
+      - AMD2-SIN-IPv6
+      - AMD2-PHX-IPv6
+
+  # 2. TG自动
+  - name: Telegram-SG
+    type: url-test
+    url: https://www.gstatic.com/generate_204
+    interval: 900
+    tolerance: 100
+    lazy: true
+    proxies:
+      - AMD1-SIN-IPv4
+      - AMD2-SIN-IPv4
+      - AMD1-SIN-IPv6
+      - AMD2-SIN-IPv6
+
+  # 3. 微软全系
+  - name: Microsoft-US
+    type: select
+    proxies:
+      - AMD2-PHX-IPv4
+      - AMD2-PHX-IPv6
+      - AMD1-PHX-IPv4
+      - AMD1-PHX-IPv6
+      - DIRECT
+
+  # 4. 谷歌全系
+  - name: Google-US
+    type: select
+    proxies:
+      - ARM-PHX-IPv4
+      - ARM-PHX-IPv6
+      - AMD1-PHX-IPv4
+      - AMD1-PHX-IPv6
+
+  # 5. 国内直连
+  - name: Domestic-Direct
+    type: select
+    proxies:
+      - DIRECT
+
+  # 6. 广告拦截
+  - name: AdBlock
+    type: select
+    proxies:
+      - REJECT
+      - DIRECT
+      - Default-Proxy
