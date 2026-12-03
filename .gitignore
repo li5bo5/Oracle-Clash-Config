@@ -1,12 +1,17 @@
 # 个人真实配置与备份（严防误提交凭据）
 *.local.yaml
 *.local.yml
+*.local.conf
 *.private.yaml
 *.private.yml
+*.private.conf
 *.local.txt
 *.bak
 *.backup
 *.tmp
+*.mp4
+*.MP4
+*.mov
 
 # 私钥、证书与面板数据库
 *.key

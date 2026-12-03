@@ -1,15 +1,15 @@
 # Oracle-Clash-Config
 
-[![Version](https://img.shields.io/badge/Version-v1.0.0-2563eb?style=flat-square)](./CHANGELOG.md)
+[![Version](https://img.shields.io/badge/Version-v1.1.0-2563eb?style=flat-square)](./CHANGELOG.md)
 [![Mihomo](https://img.shields.io/badge/Mihomo-%E2%89%A5%20v1.19.33-059669?style=flat-square)](https://github.com/MetaCubeX/mihomo)
 [![License](https://img.shields.io/badge/License-MIT-slate?style=flat-square)](./LICENSE)
 [![Validate Mihomo Config](https://github.com/li5bo5/Oracle-Clash-Config/actions/workflows/validate-config.yml/badge.svg)](https://github.com/li5bo5/Oracle-Clash-Config/actions/workflows/validate-config.yml)
 
 面向 **Oracle Cloud（甲骨文云 1 ARM + 4 AMD 双区域 10 节点双栈集群）** 的 **Mihomo 三端通用防泄露配置模板**、离线防呆门禁脚本与完整部署实战指南。
 
-**一份 [`Oracle.yaml`](./Oracle.yaml) 直接通用于三端：**
+**一份 [`Oracle.yaml`](./Oracle.yaml) 直接通用于三端（另附 iPhone Shadowrocket 并行套件）：**
 * **Windows 11**：`Clash Verge Rev`
-* **iPhone**：`Clash`（App Store 原生开源客户端 [ProjectClash/Clash-Client](https://github.com/ProjectClash/Clash-Client)）
+* **iPhone**：`Clash`（App Store 原生开源客户端 [ProjectClash/Clash-Client](https://github.com/ProjectClash/Clash-Client)）；另提供 **[Shadowrocket (`v2.2.93+`) 专属并行方案](./Shadowrocket/)**
 * **Android**：`FlClash`（[concord-net/FlClash](https://github.com/concord-net/FlClash)）
 
 ---
@@ -62,8 +62,12 @@ Oracle-Clash-Config/
 ├── .github/workflows/
 │   └── validate-config.yml          # GitHub Actions CI：自动拉取 Mihomo 内核运行 5 项门禁与脱敏检查
 ├── docs/
-│   ├── oracle-cluster-guide.md      # 完整 11 章甲骨文双栈集群搭建与三端客户端实战指南
+│   ├── oracle-cluster-guide.md      # 完整 11 章甲骨文双栈集群搭建与全端客户端实战指南（含 ADR-01~11）
 │   └── commands-and-templates.md    # 全流程可直接展开复制的命令与脱敏模板速查
+├── Shadowrocket/
+│   ├── README.md                    # iPhone Shadowrocket v2.2.93 实机导入与设置核对表
+│   ├── Oracle.conf                  # Shadowrocket 专属分流配置（对齐 6 策略组物理隔离与防泄露，不含凭据）
+│   └── 节点_批量导入.txt            # 10 条脱敏 RFC 双栈节点模板（替换凭据后一键批量导入）
 ├── Oracle.yaml                      # v1.0.0 三端通用配置模板（已脱敏，替换 proxies 凭据即用）
 ├── 分组.txt                         # 6 策略组真值基准文件（含 AdBlock）
 ├── 节点.txt                         # 10 条双栈 VLESS-Reality RFC 示例链接（供核对与 v2rayN 应急）
@@ -105,6 +109,7 @@ powershell -ExecutionPolicy Bypass -File .\check_config.ps1
 | --- | --- | --- |
 | **Windows 11**<br>`Clash Verge Rev` | • `订阅` 导入并激活，`代理` 选 **规则**<br>• `设置 → 系统设置` 开启 **虚拟网卡模式**（服务模式）；齿轮弹窗设堆栈 `Mixed`、**严格路由 = 开**、`DNS 劫持 = any:53,tcp://any:53`、按需在 `排除自定义网段` 填跨网段共享段<br>• `设置 → 系统设置` **系统代理 = 关**<br>• `设置 → Clash 设置` **DNS 覆写 = 关**、**局域网连接 = 关**、**IPv6 = 开** | **严禁**在排除网段填入本机所在网段或 `192.168.0.0/16`；Chrome/Edge 关闭“使用安全 DNS”并限制 WebRTC 非代理 UDP |
 | **iPhone**<br>`Clash` (`Clash-Client`) | • `首页` → 左上角配置胶囊 → **配置中心 → 导入文件** 激活<br>• `Oracle` 详情：**配置覆写 → 规则方案 = 原配置**，DNS/TUN/嗅探全不改<br>• `首页 → 出站模式 = 规则`；`代理` 核对 `Google-US` 锁 `ARM-PHX-IPv4`<br>• `更多 → 连接行为 → VPN` 8 项默认全关；`应用设置 → 客户端设置` 启用 **切换节点或模式时断开连接**、**仅统计代理流量**、**UDP 兜底 = 关**<br>• **模块**：`配置中心 → 模块` 免转换直导 `.sgmodule` / `.plugin` / `.stoverride` / `.conf` | 源码识别 `proxy: Default-Proxy` 后会在隧道连通后自动拉齐 15 个 `.mrs`；模块中的 `PROXY` 自动映射到 `Default-Proxy` **不会污染 `Google-US`**；iOS 端只按需开少量模块以守住 50MB 内存红线 |
+| **iPhone（并行备选）**<br>`Shadowrocket` (`v2.2.93+`) | • 通过 [`Shadowrocket/节点_批量导入.txt`](./Shadowrocket/节点_批量导入.txt) 一次导入 10 节点（勿改名）→ 首页先连 **`AMD1-SIN-IPv4`** → 导入并启用 [`Shadowrocket/Oracle.conf`](./Shadowrocket/Oracle.conf)（确认 `规则集 URL` 为 **`10/10`** 绿勾）<br>• `首页`：**`全局路由 = 配置`**、**`连通性测试 = CONNECT`**、主单选点 **`AMD1-SIN-IPv4`**<br>• `配置 → Oracle.conf (i)`：`通用` 设 **`首选 IPv6 = 关`**（`启用 IPv6 = 开`）；`代理分组` 锁 `Google-US = ARM-PHX-IPv4`、`Microsoft-US = AMD2-PHX-IPv4`<br>• `设置`：`隧道 → UDP` 开启 **`禁用 STUN`**（`启用转发 = 开`）、`权限` 关闭 **`剪贴板`**、`更新` 刷新 **`GeoLite2 数据库`** | 首页主节点**严禁选 `ARM-PHX-IPv4`** 防模块 `PROXY` 串扰养号专线；采用 `DOMAIN-SET` + 秋风单广告 + `内存压力监测` 守住 50MB 红线；详参 [`Shadowrocket/README.md`](./Shadowrocket/README.md) |
 | **Android**<br>`FlClash` | • `配置` → `+` → **文件** 导入激活，`仪表盘` 选 **规则**<br>• **`工具 → 访问控制`**：开启 → 选 **黑名单模式** → 勾选 **豆包、抖音、网银/支付、交管 12123、政务、地图、运营商 App** 保存<br>• `工具 → 进阶配置 → 网络`：**VPN = 开**、**系统代理 = 关**、**允许应用绕过VPN = 关**、**IPv6 = 开**、**DNS 劫持 = 开**、**栈模式 = mixed**；`DNS` / `虚拟网卡` 覆写全留空<br>• 系统层：**关闭“私人 DNS”**，电池优化设为 **无限制** | 内核原样加载配置（`127.0.0.1:1053` 非 Root 合法）；**切勿把 `connectivitycheck.gstatic.com` 改直连**（国产 ROM 探测已在 `cn_domain` 直连，原生 Android 须经 `Google-US` 返回 204 消除 Wi-Fi 感叹号） |
 
 ---

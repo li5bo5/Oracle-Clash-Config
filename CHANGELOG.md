@@ -2,6 +2,15 @@
 
 本项目遵循 [语义化版本（Semantic Versioning）](https://semver.org/lang/zh-CN/) 规范维护配置文件与配套工具。
 
+## [1.1.0] - 2026-12-03
+
+### 新增特性
+* **iPhone `Shadowrocket v2.2.93+` 并行配置套件（[`Shadowrocket/`](./Shadowrocket/)）**：
+  * 新增 [`Shadowrocket/Oracle.conf`](./Shadowrocket/Oracle.conf)：通过 `policy-regex-filter` 完整复刻 `Oracle.yaml` 的 6 策略组物理隔离与防谷歌送中架构（国内 DoH + 备用 `1.1.1.1`/`9.9.9.9` 禁用 `8.8.8.8`、STUN 阻断、NTP 直连、双段海外 QUIC `REJECT-NO-DROP` 拦截），并采用 `DOMAIN-SET` 加载 `ChinaMax_Domain.list` + 秋风轻量单广告守住 iOS 50MB 内存红线；
+  * 新增脱敏 RFC 节点模板 [`Shadowrocket/节点_批量导入.txt`](./Shadowrocket/节点_批量导入.txt) 与实机设置说明 [`Shadowrocket/README.md`](./Shadowrocket/README.md)；
+  * 同步将 `Shadowrocket v2.2.93` 实机菜单核对表与 **`ADR-11`** 增量沉淀至 [`docs/oracle-cluster-guide.md`](./docs/oracle-cluster-guide.md) 及 [`README.md`](./README.md)；
+  * 更新 `.gitignore` 拦截本地私有 `.local.conf` / `.private.conf` 及录屏文件。
+
 ## [1.0.0] - 2026-11-30
 
 ### 新增与定型特性

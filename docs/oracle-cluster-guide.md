@@ -454,7 +454,7 @@ systemctl restart x-ui
 
 ---
 
-## 九、全平台客户端设置与排障（Clash Verge / Clash / FlClash）
+## 九、全平台客户端设置与排障（Clash Verge / Clash / Shadowrocket / FlClash）
 
 ### 1. Clash Verge Rev（Windows 11）必查设置
 
@@ -496,7 +496,24 @@ systemctl restart x-ui
 * **两档开关**：仅用域名分流/去广告规则时保持 **HTTPS 解密 = 关**（零内存、免装证书）；需去 App 内置 HTTPS 接口广告或跑重写脚本时开启 **HTTPS 解密**，在 **`模块 → 证书`** 安装描述文件并于系统「关于本机 → 证书信任设置」完全信任 **Clash Module Certificate** 直至显示 **证书已就绪**。
 * **防养号污染实锤**：源码 `ModuleRuleMapping` 会将模块出口常见的 `PROXY` 自动映射到配置第 1 组 **`Default-Proxy`**，不会污染 `Google-US`；iOS 上仅按需开启少量刚需 App 的模块，以守住 50MB 内存红线。
 
-### 4. Android — FlClash（`concord-net/FlClash`）必查设置
+### 4. iPhone — Shadowrocket（`v2.2.93`）实机配置与设置（并行备选）
+
+> 已按 iPhone 实机 **Shadowrocket `v2.2.93`** 中文界面逐页核对。因 Shadowrocket 使用 Surge 风格 `.conf` 引擎、不支持 Mihomo `.mrs` 二进制规则集，本方案独立维护于 [`Shadowrocket/`](../Shadowrocket/) 目录（`节点_批量导入.txt` + `Oracle.conf`），通过正则分组与纯文本/前缀树规则集复刻 6 策略组物理隔离与防泄露闭环。
+
+* **配套文件与导入 SOP：**
+  1. **批量导入 10 条双栈节点**：在本地将 `Shadowrocket/节点_批量导入.txt` 中的 RFC 示例凭据替换为真实节点参数后，全选复制（或经「文件」App 共享给 Shadowrocket）一次性导入首页，**严禁修改 10 个节点名**（策略组 `policy-regex-filter` 全靠标准节点名精确隔离）。链接中的 `support-x25519mlkem768=true` 会被自动忽略，实机 `v2.2.93` + `fp=chrome` 与服务端 Xray `26.10.21+` 握手正常。
+  2. **先连代理再激活配置**：首页先选中 `AMD1-SIN-IPv4` 开启连接，再将 `Shadowrocket/Oracle.conf`（不含任何节点凭据）导入 `配置` 页并点击 **使用配置**，进入 `Oracle.conf` 右侧 `i` → **`规则集 URL`** 确认 **`10/10`** 全部绿勾下载就绪（含秋风 Surge 版去广告、GitHub / Microsoft / Google / Gemini / OpenAI / Claude / Anthropic / Telegram 规则集及前缀树 `DOMAIN-SET` 的 `ChinaMax_Domain.list`）。
+
+| 实机页面路径（Shadowrocket `v2.2.93`） | 逐项配置（加粗为关键项） | 机制与防坑要点 |
+| --- | --- | --- |
+| **首页** | • **`全局路由`** = **`配置`**（`启用回退 = 关`）<br>• **`连通性测试`** = **`CONNECT`**<br>• **首页节点主单选点** = **`AMD1-SIN-IPv4`** | `全局路由` 切错会导致 6 策略组全部失效；首页主节点**严禁选 `ARM-PHX-IPv4`**，防止日后挂载 `.sgmodule` 模块时 `PROXY` 流量污染谷歌养号专线 |
+| **配置 → `Oracle.conf` (`i`) → 通用** | • **`启用 IPv6`** = **`开`**<br>• **`首选 IPv6`** = **`关`**（改完点右上角 `✓` 保存）<br>• **`私有 IP 应答`** = **`关`**<br>• **`DNS 覆写`** = 阿里 / DNSPod DoH；**`备用 DNS`**（`启用回退 = 开`）= `1.1.1.1` / `9.9.9.9` DoH；**`劫持 DNS`** = `*:53` | 代理策略组域名默认由远端节点解析，本地 DoH 仅服务直连，刻意禁用 `8.8.8.8`；关闭 `首选 IPv6` 防止纯 IPv4 环境下优先尝试 IPv6 拖慢解析；关闭 `私有 IP 应答` 防 DNS 投毒 |
+| **配置 → `Oracle.conf` (`i`) → 代理分组** | • `Default-Proxy` → **`AMD1-SIN-IPv4`**（正则已剔除 `ARM-PHX`/`AMD1-PHX`）<br>• `Telegram-SG` → 自动 `URL-TEST`（新加坡 4 节点）<br>• `Microsoft-US` → **`AMD2-PHX-IPv4`**（**勿停在 `AMD1-PHX`**）<br>• `Google-US` → 锁死 **`ARM-PHX-IPv4`**<br>• `Domestic-Direct` → **`DIRECT`**；`AdBlock` → **`REJECT`** | 6 组隔离与 `分组.txt` 完全等价；将微软固定在 `AMD2-PHX-IPv4`，与 `Google-US` 备用节点 `AMD1-PHX` 彻底错开 |
+| **设置 → 隧道** | • **`隧道 → 隧道`**：`强制路由`、`包含所有网络`、`包括本地网络`、`包括 APNs`、`包括蜂窝服务` 全保持 **`关`**；`Fake IP 范围` 默认 `198.18.0.0/15`<br>• **`隧道 → UDP`**：**`启用转发 = 开`**、**`禁用 STUN = 开`**、`允许端口` 留空、`超时 30`<br>• **`隧道 → 代理`**：`兼容模式 = 关`；**`隧道 → TCP`**：保持默认（`OpenSSL` / `Safari26_3` / `4096`）<br>• **`隧道 → 按需求连接`**：习惯自动保活可仅开 `按需求连接`（`始终开启` 与 `睡眠时断开` 均关），手动开关则全关 | 开启内核级 **`禁用 STUN`** 与 `Oracle.conf` 的 STUN 规则形成双保险，彻底封堵 WebRTC 泄露；`Oracle.conf` 同时采用“Google/YouTube 前置精准拦 + 国内直连后兜底拦”双段 `REJECT-NO-DROP` 拦截海外 UDP 443（QUIC）而不伤国内 App |
+| **设置 → 高级 / 权限 / 更新 / 其它** | • `高级 → 诊断`：**`内存压力监测 = 开`**（默认）<br>• `权限`：`位置 = 关`、`通知 = 关`、节点导入完成后 **`剪贴板 = 关`**<br>• `更新`：点击 **`GeoLite2 数据库`** 手动更新一次<br>• `其它`：**`温和策略机制 = 开`**，其余路由开关保持默认 `关` | 内存压力监测 + 轻量秋风单广告规则 + `DOMAIN-SET` 前缀树守住 iOS 50MB 内存红线；关闭剪贴板权限避免每次打开 App 自动读剪贴板；更新 GeoLite2 确保 `GEOIP,CN` 准确 |
+| **iOS 系统层配合** | 同第 3 节：关闭 iCloud 专用代理与 Safari 隐藏 IP；Google / YouTube / Maps / Chrome 定位设 **永不允许**，关闭 Google **时间轴** | 补齐网络层之外的 GPS / Wi-Fi 物理定位防送中闭环 |
+
+### 5. Android — FlClash（`concord-net/FlClash`）必查设置
 
 > 已对照 `concord-net/FlClash`（`v0.9.5` 源码 `core/config.go` 与 `lib/views/` 中文界面词条）核实。内核原样加载 `Oracle.yaml`（`dns.listen: 127.0.0.1:1053` 为 `>1024` 非特权端口，非 Root 合法运行）。
 
@@ -508,7 +525,7 @@ systemctl restart x-ui
 | **DNS / 规则 / 脚本**<br>（`工具 → 进阶配置`） | • **DNS**：覆写项 **全留空**（严防盖过 YAML 的 `respect-rules` 与 `fake-ip-filter`）<br>• **附加规则 / 脚本**：留空；**MITM**：默认 `关`（日常靠双 `.mrs` 已足够） | — |
 | **常规与系统层** | • `工具 → 常规`：端口 / 局域网代理 / 日志等级覆写全留空，证书校验保持 **开**<br>• 系统设置 **关闭“私人 DNS”**，电池优化设为 **“无限制”** 并锁定后台；Google 系 App 关定位 | **切勿把 `connectivitycheck.gstatic.com` 改直连**（国产 ROM 探测已在 `cn_domain` 直连，原生 Android 须经 `Google-US` 返回 204 才能消除 Wi-Fi 感叹号） |
 
-### 5. 豆包等国产 App 消息转圈排查与解决
+### 6. 豆包等国产 App 消息转圈排查与解决
 
 字节系 App（如豆包、抖音）底层采用自研 **TTNet / Cronet** 网络库，重度依赖 **QUIC (UDP 443)**、HTTPDNS 与流式长连接。开启移动端代理后若偶发转圈：
 
@@ -516,7 +533,7 @@ systemctl restart x-ui
 2. **同步最新配置并刷新规则集：** 确保已导入 `Oracle.yaml v1.0.0`（含 `fake-ip-filter: rule-set:cn_domain` 与前置 `RULE-SET,cn_ip,Domestic-Direct,no-resolve`），并在客户端手动更新一次规则集；确认 Android 已关闭系统“私人 DNS”。
 3. **iPhone（Clash）针对性排障：** 转圈时查看 `工具 → 连接` 筛选 `doubao` / `byte` / `volc` / `snssdk`：若个别边缘新域名误走代理或被 `REJECT`，将其补入 `Domestic-Direct`、`fake-ip-filter` 与 `nameserver-policy`；若在家庭 Wi-Fi 下出现大量 IPv6 QUIC `0 B` 超时，排查本地 Wi-Fi IPv6 连通性或临时关闭配置 IPv6。
 
-### 6. 局域网跨网段 SMB 共享（`\\Share-PC`）与 Windows 严格路由共存
+### 7. 局域网跨网段 SMB 共享（`\\Share-PC`）与 Windows 严格路由共存
 
 **典型场景：** 本机位于 `192.168.100.37/24`（网关 `192.168.100.1`），跨子网共享主机 `Share-PC` 位于同一二层交换机下的 `192.168.20.25/24`。开启 `strict-route: true` 后，Windows WFP 防火墙会阻断物理网卡 `fe80::` 链路本地 mDNS 通信。**兼顾 WFP 最强防泄露与跨网段 SMB 直通的方案如下：**
 
@@ -529,7 +546,7 @@ systemctl restart x-ui
 > [!TIP]
 > **纯 DHCP 无法设静态辅助 IP 时的备选方案：** 管理员 PowerShell 设置组策略注册表 `HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\DNSClient\DisableSmartNameResolution = 1` 禁用系统多宿主并发 DNS，再将 `strict-route` 设为 `false`，即可恢复 `fe80::` 链路本地 mDNS 直连且不产生 SMHNR 泄露。
 
-### 7. v2rayN（桌面应急备用）使用规范
+### 8. v2rayN（桌面应急备用）使用规范
 
 * 仅作桌面端应急备用，**日常保持关闭 TUN，切勿与 Clash Verge 同时开启 TUN**。
 * 使用默认 **Xray（26.10.21+）** 内核时直接导入 `节点.txt` 即可；若切换为 Mihomo 内核，请通过“添加自定义配置”导入完整的 `Oracle.yaml`。
@@ -576,6 +593,7 @@ systemctl restart x-ui
 | **ADR-08** | *(历史过渡方案，现已升级为 ADR-10)* 手机端曾采用 ClashMi `内置-不覆写` + 单独 `TUN 覆写` + 关附加 APNs 规则 | 因 ClashMi 多层覆写开关易误触且不支持原生模块，现已分别升级为 iPhone 原生 `Clash` 与 Android `FlClash` |
 | **ADR-09** | 新增第 6 策略组 **`AdBlock`**（`REJECT`/`DIRECT`/`Default-Proxy`），引入 MetaCubeX + 秋风双 `.mrs` 规则集 | 采用二进制 `.mrs` 域名级去广告兼顾 iOS 50MB 内存红线与拦截率，同时保留策略组切换与白名单位防误杀 |
 | **ADR-10** | 三端定型为 **iPhone (`Clash`) + Win11 (`Clash Verge`) + Android (`FlClash`)**；单一通用 **`Oracle.yaml v1.0.0`** 并对齐 `captive.apple.com` / `microsoft_cn` Fake-IP / `+.local` | iPhone 原生 `Clash` 具备 `GOMAXPROCS=1`/`memconservative` 内存防护、`rule-providers` 代理拉取与原生 MITM 模块（`PROXY` 自动映射 `Default-Proxy` 不污染养号 IP）；Android `FlClash` 黑名单访问控制一键排除国产 App；单一版本文件零漂移维护 |
+| **ADR-11** | 新增 iPhone **`Shadowrocket v2.2.93`** 实机并行方案，独立提供 [`Shadowrocket/`](../Shadowrocket/) 配置套件（`节点_批量导入.txt` + `Oracle.conf`） | Shadowrocket 不兼容 Mihomo `.mrs` 与 YAML 分流引擎，但生态成熟、模块与按需连接稳定；采用 `policy-regex-filter` 复刻 6 策略组物理隔离、`DOMAIN-SET` 加载 `ChinaMax_Domain.list` + 秋风单广告守住 50MB 红线、并启用内核级 `禁用 STUN` 与双段海外 QUIC 拦截，作为 iPhone 端与原生 `Clash` 并行的成熟备选方案 |
 
 ### 3. 本地修改后离线防呆自检
 
